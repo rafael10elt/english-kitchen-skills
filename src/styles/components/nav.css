@@ -1,0 +1,102 @@
+.nav-shell {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--color-border);
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 4px 18px -14px rgb(18 63 53 / 45%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.nav-shell::before,
+.nav-shell::after {
+  position: absolute;
+  inset-block: 0;
+  z-index: 2;
+  width: 1.25rem;
+  content: '';
+  pointer-events: none;
+}
+
+.nav-shell::before {
+  left: 0;
+  background: linear-gradient(90deg, rgb(255 255 255 / 96%), rgb(255 255 255 / 0%));
+}
+
+.nav-shell::after {
+  right: 0;
+  background: linear-gradient(270deg, rgb(255 255 255 / 96%), rgb(255 255 255 / 0%));
+}
+
+.nav {
+  position: relative;
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  width: 100%;
+  max-width: calc(var(--content-width) + 2 * var(--page-gutter));
+  min-height: var(--nav-height);
+  padding-top: 0.5rem;
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+  padding-bottom: 0.5rem;
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  margin-inline: auto;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+.nav__link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-brand);
+  font-size: 0.82rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.nav__link:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-dark);
+}
+
+.nav__link[aria-current='location'] {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #ffffff;
+}
+
+@media (max-width: 40rem) {
+  .nav {
+    gap: 0.4rem;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+  }
+
+  .nav__link {
+    min-height: 2.75rem;
+    padding-inline: 0.8rem;
+    font-size: 0.8rem;
+  }
+}

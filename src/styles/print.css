@@ -1,0 +1,91 @@
+@media print {
+  body {
+    background: #ffffff;
+    color: #000000;
+    font-size: 11pt;
+  }
+
+  .nav-shell,
+  .toolbar,
+  .hero__actions,
+  .hero__visuals,
+  .hero__stats,
+  .speak,
+  .back-to-top,
+  .quiz-actions,
+  .quizbox {
+    display: none !important;
+  }
+
+  .hero {
+    padding: 0 0 1rem;
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .hero::before,
+  .hero::after {
+    display: none;
+  }
+
+  .hero h1 {
+    color: #000000;
+  }
+
+  .hero h1 span,
+  .hero__lead,
+  .eyebrow {
+    color: #333333;
+  }
+
+  .main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .intro {
+    border: 1px solid #cccccc;
+    background: #ffffff;
+  }
+
+  .lesson {
+    margin-block: 0.5rem;
+    border: 1px solid #cccccc;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .lesson__summary {
+    cursor: default;
+  }
+
+  .lesson .content,
+  .lesson details:not([open]) .content {
+    display: block !important;
+  }
+
+  .arrow,
+  .count {
+    display: none;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .word,
+  .phrase {
+    break-inside: avoid;
+  }
+
+  a {
+    color: #000000;
+    text-decoration: none;
+  }
+
+  .site-footer {
+    padding: 1rem 0;
+    border-top: 1px solid #cccccc;
+    background: #ffffff;
+  }
+}

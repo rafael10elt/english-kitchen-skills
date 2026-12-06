@@ -1,9 +1,9 @@
 {
-  "name": "kitchen-english-study-guide",
+  "name": "english-skills-ireland",
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A mobile-first study guide for kitchen English: vocabulary, phrases, pronunciation and a quiz.",
+  "description": "A mobile-first English study guide for kitchen work, electrical maintenance and healthcare.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -23,5 +23,8 @@
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "kokoro-js": "^1.2.1"
   }
 }

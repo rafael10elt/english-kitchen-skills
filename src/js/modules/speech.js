@@ -1,152 +1,246 @@
 import { announce } from '../utils/dom.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 
-const SPEECH_RATE = 0.9;
-const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
-const isSupported = Boolean(synth && 'SpeechSynthesisUtterance' in window);
-const VOICE_KEY = 'speech.voice.v1';
+const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+const MODEL_DTYPE = 'q8';
 const ACCENT_KEY = 'speech.accent.v1';
+const GENDER_KEY = 'speech.gender.v1';
+const VOICE_KEY = 'speech.voice.v1';
+const VOICE_NAMES = {
+  enGB: { female: 'bf_emma', male: 'bm_fable' },
+  enUS: { female: 'af_bella', male: 'am_michael' },
+};
 
-let activeButton = null;
-let cachedVoice = null;
 let initialized = false;
+let model = null;
+let modelPromise = null;
+let activeSource = null;
+let activeButton = null;
+let audioContext = null;
+let accentSelect = null;
+let genderSelect = null;
 let voiceSelect = null;
 let voiceStatus = null;
-let accentSelect = null;
+let downloadProgress = null;
+let loadingBanner = null;
+let loadingText = null;
+let loadingBar = null;
+let retryButton = null;
 
-function englishVoices() {
-  return synth?.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith('en')) ?? [];
+function setLoadingText(message) {
+  if (voiceStatus) voiceStatus.textContent = message;
+  if (loadingText) loadingText.textContent = message;
 }
 
-function voicesForAccent() {
-  const accent = readJSON(ACCENT_KEY, 'en-GB');
-  return englishVoices().filter((voice) =>
-    voice.lang.replace('_', '-').toLowerCase().startsWith(accent.toLowerCase()),
-  );
+function accentCode() {
+  return readJSON(ACCENT_KEY, 'en-GB') === 'en-US' ? 'a' : 'b';
+}
+
+function selectedAccent() {
+  return accentCode() === 'a' ? 'en-US' : 'en-GB';
+}
+
+function selectedGender() {
+  return readJSON(GENDER_KEY, 'female') === 'male' ? 'male' : 'female';
 }
 
 function refreshVoiceOptions() {
-  if (!isSupported) return;
-  const voices = voicesForAccent();
+  if (!model || !voiceSelect) return;
+  const accent = selectedAccent();
+  const gender = selectedGender();
+  const prefix = accent === 'en-GB' ? 'b' : 'a';
+  const voices = Object.entries(model.voices).filter(
+    ([id, voice]) => id.startsWith(prefix) && voice.gender.toLowerCase() === gender,
+  );
   const savedVoice = readJSON(VOICE_KEY, '');
-  cachedVoice = voices.find((voice) => voice.voiceURI === savedVoice) ?? voices[0] ?? null;
+  const preferred = VOICE_NAMES[accent === 'en-GB' ? 'enGB' : 'enUS'][gender];
+  const selected = voices.some(([id]) => id === savedVoice)
+    ? savedVoice
+    : voices.some(([id]) => id === preferred)
+      ? preferred
+      : voices[0]?.[0];
 
-  if (voiceSelect) {
-    const previousSelection = voiceSelect.value || savedVoice;
-    voiceSelect.replaceChildren();
+  voiceSelect.replaceChildren();
+  voices.forEach(([id, voice]) => {
+    const option = document.createElement('option');
+    option.value = id;
+    option.textContent = voice.name;
+    voiceSelect.append(option);
+  });
+  voiceSelect.disabled = voices.length === 0;
+  if (selected) {
+    voiceSelect.value = selected;
+    writeJSON(VOICE_KEY, selected);
+  }
+  if (voiceStatus) {
+    voiceStatus.textContent = voices.length
+      ? `Vozes ${accent === 'en-GB' ? 'britânicas' : 'americanas'} ${gender === 'female' ? 'femininas' : 'masculinas'} prontas neste navegador.`
+      : 'Não há speakers disponíveis para esta seleção.';
+  }
+}
 
-    voices.forEach((voice) => {
-      const option = document.createElement('option');
-      option.value = voice.voiceURI;
-      option.textContent = `${voice.name} (${voice.lang})`;
-      voiceSelect.append(option);
+function updateDownloadProgress(info) {
+  if (!downloadProgress) return;
+  if (info.status === 'progress' && info.total > 0) {
+    if (loadingBanner) loadingBanner.hidden = false;
+    downloadProgress.hidden = false;
+    downloadProgress.value = info.progress;
+    if (loadingBar) loadingBar.value = info.progress;
+    setLoadingText(
+      `Baixando as vozes (${Math.round(info.progress)}%). O modelo fica no cache deste navegador.`,
+    );
+  } else if (info.status === 'download') {
+    if (loadingBanner) loadingBanner.hidden = false;
+    setLoadingText('Baixando as vozes English (UK/US) para este navegador…');
+  }
+}
+
+function loadModel() {
+  if (model) return Promise.resolve(model);
+  if (modelPromise) return modelPromise;
+  if (loadingBanner) loadingBanner.hidden = false;
+  setLoadingText(
+    'Preparando as vozes locais. Na primeira visita, o download é de aproximadamente 90 MB.',
+  );
+  if (downloadProgress) {
+    downloadProgress.hidden = false;
+    downloadProgress.value = 0;
+  }
+
+  modelPromise = import('kokoro-js')
+    .then(({ KokoroTTS }) =>
+      KokoroTTS.from_pretrained(MODEL_ID, {
+        dtype: MODEL_DTYPE,
+        device: 'wasm',
+        progress_callback: updateDownloadProgress,
+      }),
+    )
+    .then((loadedModel) => {
+      model = loadedModel;
+      if (downloadProgress) {
+        downloadProgress.hidden = true;
+        downloadProgress.value = 100;
+      }
+      if (loadingBar) loadingBar.value = 100;
+      if (loadingBanner) loadingBanner.hidden = true;
+      if (retryButton) retryButton.hidden = true;
+      refreshVoiceOptions();
+      return model;
+    })
+    .catch((error) => {
+      modelPromise = null;
+      if (downloadProgress) downloadProgress.hidden = true;
+      setLoadingText('Não foi possível baixar as vozes. Verifique a conexão e tente novamente.');
+      if (loadingBanner) loadingBanner.hidden = false;
+      if (retryButton) retryButton.hidden = false;
+      announce(
+        'The local English voices could not be downloaded. Check your connection and try again.',
+      );
+      throw error;
     });
 
-    if (voices.length && cachedVoice) {
-      voiceSelect.disabled = false;
-      voiceSelect.value = voices.some((voice) => voice.voiceURI === previousSelection)
-        ? previousSelection
-        : cachedVoice.voiceURI;
-      cachedVoice = voices.find((voice) => voice.voiceURI === voiceSelect.value) ?? cachedVoice;
-      voiceStatus.textContent = `Voz ${cachedVoice.name} (${cachedVoice.lang}) selecionada.`;
-    } else {
-      const option = document.createElement('option');
-      option.value = '';
-      option.textContent = `Nenhuma voz ${readJSON(ACCENT_KEY, 'en-GB')} instalada`;
-      voiceSelect.append(option);
-      voiceSelect.disabled = true;
-      cachedVoice = null;
-      voiceStatus.textContent =
-        'Não encontrei uma voz deste sotaque. Instale uma voz em inglês nas configurações do sistema e atualize esta página. O áudio fica pausado para evitar usar uma voz de outro idioma.';
-    }
-  }
+  return modelPromise;
 }
 
-function clearActiveButton() {
-  if (!activeButton) return;
-  activeButton.classList.remove('is-speaking');
-  activeButton.removeAttribute('aria-busy');
-  activeButton = null;
-}
-
-function speak(text, button) {
+async function speak(text, button) {
   if (!text) return;
-  if (!isSupported) {
-    announce('Speech playback is not supported in this browser.');
-    return;
-  }
+  if (!audioContext && 'AudioContext' in window) audioContext = new AudioContext();
+  const resumedAudio = audioContext?.resume();
 
-  synth.cancel();
-  clearActiveButton();
-  const utterance = new SpeechSynthesisUtterance(text);
-  const voice = cachedVoice ?? voicesForAccent()[0] ?? null;
-  if (!voice) {
-    announce(
-      `No ${readJSON(ACCENT_KEY, 'en-GB')} English voice is installed. Add an English voice in Settings.`,
-    );
-    if (voiceStatus)
-      voiceStatus.textContent =
-        'Nenhuma voz compatível instalada. Consulte “Como adicionar uma voz em inglês”.';
-    return;
+  if (activeSource) {
+    activeSource.stop();
+    activeSource.disconnect();
+    activeSource = null;
   }
-  utterance.voice = voice;
-  utterance.lang = voice.lang;
-
-  utterance.rate = SPEECH_RATE;
-  utterance.pitch = 1;
+  activeButton?.classList.remove('is-speaking');
+  activeButton?.removeAttribute('aria-busy');
+  activeButton = button ?? null;
 
   if (button) {
-    activeButton = button;
     button.classList.add('is-speaking');
     button.setAttribute('aria-busy', 'true');
   }
+  if (voiceStatus) voiceStatus.textContent = 'Gerando áudio em inglês…';
 
-  const cleanup = () => {
-    if (activeButton === button) clearActiveButton();
-  };
+  try {
+    const readyModel = await loadModel();
+    await resumedAudio;
+    const voice = voiceSelect?.value || readJSON(VOICE_KEY, 'bf_emma');
+    const result = await readyModel.generate(text, { voice });
 
-  utterance.addEventListener('end', cleanup, { once: true });
-  utterance.addEventListener('error', cleanup, { once: true });
-  synth.speak(utterance);
+    if (audioContext) {
+      const buffer = audioContext.createBuffer(1, result.audio.length, result.sampling_rate);
+      buffer.copyToChannel(result.audio, 0);
+      const source = audioContext.createBufferSource();
+      activeSource = source;
+      source.buffer = buffer;
+      source.connect(audioContext.destination);
+      source.addEventListener(
+        'ended',
+        () => {
+          if (activeSource === source) activeSource = null;
+          if (activeButton === button) {
+            button?.classList.remove('is-speaking');
+            button?.removeAttribute('aria-busy');
+            activeButton = null;
+          }
+        },
+        { once: true },
+      );
+      source.start();
+    } else {
+      const url = URL.createObjectURL(result.toBlob());
+      const audio = new Audio(url);
+      await audio.play();
+      audio.addEventListener(
+        'ended',
+        () => {
+          URL.revokeObjectURL(url);
+          button?.classList.remove('is-speaking');
+          button?.removeAttribute('aria-busy');
+          if (activeButton === button) activeButton = null;
+        },
+        { once: true },
+      );
+    }
+  } catch {
+    button?.classList.remove('is-speaking');
+    button?.removeAttribute('aria-busy');
+    if (activeButton === button) activeButton = null;
+  }
 }
 
 export function initSpeech() {
   if (initialized) return;
   initialized = true;
-
-  const audioNote = document.getElementById('audio-note');
+  accentSelect = document.getElementById('speech-accent');
+  genderSelect = document.getElementById('speech-gender');
   voiceSelect = document.getElementById('speech-voice');
   voiceStatus = document.getElementById('voice-status');
-  accentSelect = document.getElementById('speech-accent');
+  downloadProgress = document.getElementById('speech-download-progress');
+  loadingBanner = document.getElementById('voice-loading');
+  loadingText = document.getElementById('voice-loading-text');
+  loadingBar = document.getElementById('voice-loading-bar');
+  retryButton = document.getElementById('retry-voice-download');
 
-  if (!isSupported) {
-    document.documentElement.classList.add('speech-unsupported');
-    if (audioNote)
-      audioNote.textContent =
-        'Speech playback is not available in this browser, but you can still study all the vocabulary and phrases.';
-    if (voiceSelect) voiceSelect.disabled = true;
-    if (voiceStatus) voiceStatus.textContent = 'A seleção de voz não é suportada neste navegador.';
-    return;
-  }
-
-  refreshVoiceOptions();
-  synth.addEventListener('voiceschanged', refreshVoiceOptions);
-  if (accentSelect) {
-    accentSelect.value = readJSON(ACCENT_KEY, 'en-GB');
-    accentSelect.addEventListener('change', () => {
-      writeJSON(ACCENT_KEY, accentSelect.value);
-      refreshVoiceOptions();
-    });
-  }
-  voiceSelect?.addEventListener('change', () => {
-    cachedVoice = voicesForAccent().find((voice) => voice.voiceURI === voiceSelect.value) ?? null;
+  accentSelect.value = selectedAccent();
+  genderSelect.value = selectedGender();
+  accentSelect.addEventListener('change', () => {
+    writeJSON(ACCENT_KEY, accentSelect.value);
+    refreshVoiceOptions();
+  });
+  genderSelect.addEventListener('change', () => {
+    writeJSON(GENDER_KEY, genderSelect.value);
+    refreshVoiceOptions();
+  });
+  voiceSelect.addEventListener('change', () => {
     writeJSON(VOICE_KEY, voiceSelect.value);
-    voiceStatus.textContent = 'Voz salva neste navegador.';
+    refreshVoiceOptions();
   });
   document.getElementById('preview-voice')?.addEventListener('click', (event) => {
     speak('Hello! This is an English pronunciation sample.', event.currentTarget);
   });
-
+  retryButton?.addEventListener('click', () => loadModel().catch(() => {}));
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest('[data-say]');
@@ -155,10 +249,5 @@ export function initSpeech() {
     speak(button.dataset.say ?? '', button);
   });
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      synth.cancel();
-      clearActiveButton();
-    }
-  });
+  loadModel().catch(() => {});
 }

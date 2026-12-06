@@ -93,6 +93,13 @@
     </div>
 
     <main class="main" id="main">
+      <div class="voice-loading" id="voice-loading" hidden role="status" aria-live="polite">
+        <p id="voice-loading-text">Preparando vozes English (UK/US)…</p>
+        <progress id="voice-loading-bar" max="100" value="0"></progress>
+        <button class="btn btn--ghost" id="retry-voice-download" type="button" hidden>
+          Tentar novamente
+        </button>
+      </div>
       <section class="area-picker" id="area-picker" aria-labelledby="area-picker-title">
         <p class="eyebrow eyebrow--dark">English for work</p>
         <h2 id="area-picker-title">Choose your study area</h2>
@@ -145,43 +152,27 @@
         <div class="settings-card">
           <h3>Pronúncia</h3>
           <p>
-            O padrão é English (UK). Selecione um sotaque e uma voz disponíveis no seu dispositivo.
+            Na primeira visita, o navegador baixa automaticamente cerca de 90 MB de vozes English
+            (UK/US) e guarda o modelo no cache. O texto é sintetizado localmente; escolha o sotaque,
+            o gênero e o speaker.
           </p>
           <label for="speech-accent">Tipo de inglês</label>
           <select id="speech-accent" class="settings-select">
             <option value="en-GB">English (UK)</option>
-            <option value="en-IE">English (Ireland)</option>
             <option value="en-US">English (US)</option>
-            <option value="en-AU">English (Australia)</option>
-            <option value="en-CA">English (Canada)</option>
-            <option value="en-IN">English (India)</option>
+          </select>
+          <label for="speech-gender">Tipo de voz</label>
+          <select id="speech-gender" class="settings-select">
+            <option value="female">Feminina</option>
+            <option value="male">Masculina</option>
           </select>
           <label for="speech-voice">Voz em inglês</label>
           <div class="settings-inline">
-            <select id="speech-voice"></select
+            <select id="speech-voice" disabled></select
             ><button class="btn btn--ghost" type="button" id="preview-voice">Ouvir amostra</button>
           </div>
+          <progress id="speech-download-progress" max="100" value="0" hidden></progress>
           <p class="note" id="voice-status" role="status" aria-live="polite"></p>
-          <details class="voice-install-help">
-            <summary>Como adicionar uma voz em inglês</summary>
-            <p>
-              No Windows, pressione <kbd>Win</kbd> + <kbd>Ctrl</kbd> + <kbd>N</kbd>. Em Voz do
-              Narrador, escolha <strong>Adicionar vozes legadas</strong>, depois
-              <strong>Adicionar vozes</strong>, e instale English (United Kingdom). Atualize esta
-              página depois da instalação.
-              <a
-                href="https://support.microsoft.com/en-gb/accessibility/windows/narrator/appendix-a-supported-languages-and-voices"
-                target="_blank"
-                rel="noreferrer"
-                >Instruções oficiais da Microsoft</a
-              >.
-            </p>
-            <p>
-              Em outros sistemas, instale uma voz de leitura em inglês nas configurações de
-              fala/acessibilidade do sistema. O navegador só lista vozes já instaladas e disponíveis
-              para síntese de fala.
-            </p>
-          </details>
         </div>
         <div class="settings-card">
           <h3>Progresso neste navegador</h3>
@@ -208,7 +199,7 @@
             translation. Practise describing your mise en place while preparing a simple meal.
           </p>
           <p class="note" id="audio-note">
-            Audio uses your browser's built-in speech voice — no API key or download required.
+            English audio is generated locally in your browser after the voice pack downloads once.
           </p>
           <noscript>
             <p class="callout">

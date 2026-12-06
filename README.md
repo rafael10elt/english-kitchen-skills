@@ -13,7 +13,7 @@ JavaScript modulares, pronta para deploy na Netlify.
 - JavaScript puro (ES modules), sem framework
 - CSS organizado em tokens, base, layout, componentes e estilos de impressão
 - ESLint 10 + Prettier 3
-- Web Speech API para pronúncia (voz nativa do navegador, sem API externa)
+- Kokoro TTS no navegador para pronúncia em English (UK/US), com vozes femininas e masculinas
 
 ## Começando
 
@@ -87,7 +87,8 @@ Para adicionar ou editar perguntas do quiz, altere `src/data/quiz-questions.js`.
 - Quiz com 10 perguntas sorteadas, feedback imediato, explicações e melhor pontuação salva
 - Trilhas de manutenção elétrica e HealthCare com vocabulário por nível, diálogos por função,
   progresso independente e melhor pontuação do quiz por nível
-- Pronúncia via Web Speech API, com botão oculto quando o navegador não oferece suporte
+- Pronúncia local via Kokoro TTS; o modelo de cerca de 90 MB é baixado na primeira visita e fica
+  no cache do navegador quando disponível
 - Deep links (`/#s10`, `/#quiz`) abrem automaticamente a seção correspondente
 - Suporte a `prefers-reduced-motion`, `prefers-contrast: more` e impressão
 - Funciona sem JavaScript para leitura do conteúdo (áudio, busca e quiz exigem JS)
@@ -127,8 +128,8 @@ Rode `npm run build` e arraste a pasta `dist` para o painel da Netlify. Nesse mo
 
 ## Notas
 
-- O áudio depende da voz instalada no navegador e do idioma `en-IE`/`en-GB`; a qualidade varia por
-  dispositivo.
+- O primeiro acesso às vozes exige conexão para baixar o modelo do Hugging Face; depois, a síntese
+  ocorre localmente no navegador e a disponibilidade do cache depende das configurações do navegador.
 - O guia é material de estudo. No trabalho, siga sempre os procedimentos de segurança alimentar do
   seu empregador.
 - Projeto privado, sem licença definida.

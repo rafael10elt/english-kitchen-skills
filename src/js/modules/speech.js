@@ -45,7 +45,7 @@ function refreshVoiceOptions() {
     ? Object.entries(model.voices).filter(
         ([id, voice]) =>
           id.startsWith(selectedAccent() === 'en-GB' ? 'b' : 'a') &&
-          voice.gender?.toLowerCase() === 'female',
+          ['female', 'male'].includes(voice.gender?.toLowerCase()),
       )
     : [];
   const savedVoice = readJSON(VOICE_KEY, '');
@@ -60,7 +60,7 @@ function refreshVoiceOptions() {
   voices.forEach(([id, voice]) => {
     const option = document.createElement('option');
     option.value = id;
-    option.textContent = voice.name;
+    option.textContent = `${voice.name} — ${voice.gender.toLowerCase() === 'female' ? 'feminina' : 'masculina'}`;
     voiceSelect.append(option);
   });
   voiceSelect.disabled = voices.length <= 1;
@@ -73,7 +73,7 @@ function refreshVoiceOptions() {
       ? 'Voz feminina em inglês do aparelho disponível.'
       : 'Preparando a voz feminina em inglês…';
   } else if (voiceStatus && voices.length) {
-    voiceStatus.textContent = `Vozes femininas ${selectedAccent() === 'en-GB' ? 'britânicas' : 'americanas'} prontas.`;
+    voiceStatus.textContent = `Vozes ${selectedAccent() === 'en-GB' ? 'britânicas' : 'americanas'} disponíveis. A voz selecionada será usada no áudio.`;
   }
 }
 
@@ -90,10 +90,10 @@ function updateDownloadProgress(info) {
       downloadProgress.value = info.progress;
     }
     if (loadingBar) loadingBar.value = info.progress;
-    setLoadingText(`Baixando a voz feminina (${Math.round(info.progress)}%).`);
+    setLoadingText(`Baixando as vozes (${Math.round(info.progress)}%).`);
   } else if (info.status === 'download') {
     if (loadingBanner) loadingBanner.hidden = false;
-    setLoadingText('Baixando a voz feminina para este navegador…');
+    setLoadingText('Baixando vozes English (UK/US) para este navegador…');
   }
 }
 
@@ -101,7 +101,7 @@ function loadModel() {
   if (model) return Promise.resolve(model);
   if (modelPromise) return modelPromise;
   if (loadingBanner) loadingBanner.hidden = false;
-  setLoadingText('Preparando a voz feminina. Na primeira visita, o navegador baixa o modelo.');
+  setLoadingText('Preparando as vozes em inglês. Na primeira visita, o navegador baixa o modelo.');
   modelPromise = import('kokoro-js')
     .then(({ KokoroTTS }) =>
       KokoroTTS.from_pretrained(MODEL_ID, {
@@ -185,7 +185,7 @@ async function speakWithModel(text, button) {
     { once: true },
   );
   source.start();
-  if (voiceStatus) voiceStatus.textContent = 'Falando com a voz feminina…';
+  if (voiceStatus) voiceStatus.textContent = 'Falando com a voz selecionada…';
 }
 
 async function speak(text, button) {
@@ -212,8 +212,10 @@ async function speak(text, button) {
   button?.setAttribute('aria-busy', 'true');
 
   try {
+    const selectedModelVoice = voiceSelect?.value && model?.voices?.[voiceSelect.value];
     const nativeVoice = femaleSystemVoices()[0];
-    if (nativeVoice) await speakWithSystem(text, button, nativeVoice);
+    if (selectedModelVoice) await speakWithModel(text, button);
+    else if (nativeVoice) await speakWithSystem(text, button, nativeVoice);
     else await speakWithModel(text, button);
   } catch (error) {
     finishButton(button);

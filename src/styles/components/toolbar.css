@@ -5,7 +5,7 @@
   margin-bottom: 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--color-brand-soft), #f5faf6 70%);
+  background: linear-gradient(135deg, var(--color-brand-soft), var(--color-surface-soft) 70%);
   box-shadow: var(--shadow-xs);
 }
 
@@ -50,7 +50,7 @@
   padding: 0.7rem 3rem 0.7rem 2.75rem;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: #fbfdfb;
+  background: var(--color-surface-soft);
   color: var(--color-ink);
   font-size: 1rem;
   line-height: 1.2;
@@ -61,7 +61,7 @@
 }
 
 .search__input::placeholder {
-  color: #7a8c84;
+  color: var(--color-muted);
 }
 
 .search__input:focus {

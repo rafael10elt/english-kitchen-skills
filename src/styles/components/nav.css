@@ -3,7 +3,7 @@
   top: 0;
   z-index: 50;
   border-bottom: 1px solid var(--color-border);
-  background: rgb(255 255 255 / 92%);
+  background: var(--color-surface);
   box-shadow: 0 4px 18px -14px rgb(18 63 53 / 45%);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -17,6 +17,7 @@
   width: 1.25rem;
   content: '';
   pointer-events: none;
+  display: none;
 }
 
 .nav-shell::before {
@@ -84,7 +85,7 @@
 .nav__link[aria-current='location'] {
   border-color: var(--color-brand);
   background: var(--color-brand);
-  color: #ffffff;
+  color: var(--color-bg);
 }
 
 @media (max-width: 40rem) {

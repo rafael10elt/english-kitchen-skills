@@ -101,7 +101,7 @@
 
 .option:hover:not(:disabled) {
   border-color: var(--color-brand);
-  background: #f5faf6;
+  background: var(--color-surface-soft);
 }
 
 .option:active:not(:disabled) {
@@ -141,7 +141,7 @@
 
 .option.correct .option__key {
   background: var(--color-success);
-  color: #ffffff;
+  color: var(--color-bg);
 }
 
 .option.wrong {
@@ -151,7 +151,7 @@
 
 .option.wrong .option__key {
   background: var(--color-danger);
-  color: #ffffff;
+  color: var(--color-bg);
 }
 
 .feedback {

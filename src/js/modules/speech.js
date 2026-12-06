@@ -2,36 +2,34 @@ import { announce } from '../utils/dom.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 
 const SPEECH_RATE = 0.9;
-const LANGUAGE_PRIORITY = ['en-IE', 'en-GB', 'en-US', 'en-AU'];
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 const isSupported = Boolean(synth && 'SpeechSynthesisUtterance' in window);
 const VOICE_KEY = 'speech.voice.v1';
+const ACCENT_KEY = 'speech.accent.v1';
 
 let activeButton = null;
 let cachedVoice = null;
 let initialized = false;
 let voiceSelect = null;
 let voiceStatus = null;
+let accentSelect = null;
 
 function englishVoices() {
   return synth?.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith('en')) ?? [];
 }
 
-function preferredVoice(voices) {
-  for (const language of LANGUAGE_PRIORITY) {
-    const voice = voices.find((item) => item.lang.replace('_', '-') === language);
-
-    if (voice) return voice;
-  }
-
-  return voices[0] ?? null;
+function voicesForAccent() {
+  const accent = readJSON(ACCENT_KEY, 'en-GB');
+  return englishVoices().filter((voice) =>
+    voice.lang.replace('_', '-').toLowerCase().startsWith(accent.toLowerCase()),
+  );
 }
 
 function refreshVoiceOptions() {
   if (!isSupported) return;
-  const voices = englishVoices();
+  const voices = voicesForAccent();
   const savedVoice = readJSON(VOICE_KEY, '');
-  cachedVoice = voices.find((voice) => voice.voiceURI === savedVoice) ?? preferredVoice(voices);
+  cachedVoice = voices.find((voice) => voice.voiceURI === savedVoice) ?? voices[0] ?? null;
 
   if (voiceSelect) {
     const previousSelection = voiceSelect.value || savedVoice;
@@ -44,19 +42,22 @@ function refreshVoiceOptions() {
       voiceSelect.append(option);
     });
 
-    if (voices.length) {
+    if (voices.length && cachedVoice) {
+      voiceSelect.disabled = false;
       voiceSelect.value = voices.some((voice) => voice.voiceURI === previousSelection)
         ? previousSelection
         : cachedVoice.voiceURI;
       cachedVoice = voices.find((voice) => voice.voiceURI === voiceSelect.value) ?? cachedVoice;
-      voiceStatus.textContent = 'A voz escolhida será usada para todo o áudio em inglês.';
+      voiceStatus.textContent = `Voz ${cachedVoice.name} (${cachedVoice.lang}) selecionada.`;
     } else {
       const option = document.createElement('option');
       option.value = '';
-      option.textContent = 'Nenhuma voz em inglês disponível';
+      option.textContent = `Nenhuma voz ${readJSON(ACCENT_KEY, 'en-GB')} instalada`;
       voiceSelect.append(option);
       voiceSelect.disabled = true;
-      voiceStatus.textContent = 'O sistema usará a configuração en-GB. Instale uma voz em inglês para escolher outra.';
+      cachedVoice = null;
+      voiceStatus.textContent =
+        'Não encontrei uma voz deste sotaque. Instale uma voz em inglês nas configurações do sistema e atualize esta página. O áudio fica pausado para evitar usar uma voz de outro idioma.';
     }
   }
 }
@@ -78,17 +79,18 @@ function speak(text, button) {
   synth.cancel();
   clearActiveButton();
   const utterance = new SpeechSynthesisUtterance(text);
-  const voices = englishVoices();
-  const voice = cachedVoice && voices.some((item) => item.voiceURI === cachedVoice.voiceURI)
-    ? cachedVoice
-    : preferredVoice(voices);
-
-  if (voice) {
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-  } else {
-    utterance.lang = 'en-GB';
+  const voice = cachedVoice ?? voicesForAccent()[0] ?? null;
+  if (!voice) {
+    announce(
+      `No ${readJSON(ACCENT_KEY, 'en-GB')} English voice is installed. Add an English voice in Settings.`,
+    );
+    if (voiceStatus)
+      voiceStatus.textContent =
+        'Nenhuma voz compatível instalada. Consulte “Como adicionar uma voz em inglês”.';
+    return;
   }
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
 
   utterance.rate = SPEECH_RATE;
   utterance.pitch = 1;
@@ -115,10 +117,13 @@ export function initSpeech() {
   const audioNote = document.getElementById('audio-note');
   voiceSelect = document.getElementById('speech-voice');
   voiceStatus = document.getElementById('voice-status');
+  accentSelect = document.getElementById('speech-accent');
 
   if (!isSupported) {
     document.documentElement.classList.add('speech-unsupported');
-    if (audioNote) audioNote.textContent = 'Speech playback is not available in this browser, but you can still study all the vocabulary and phrases.';
+    if (audioNote)
+      audioNote.textContent =
+        'Speech playback is not available in this browser, but you can still study all the vocabulary and phrases.';
     if (voiceSelect) voiceSelect.disabled = true;
     if (voiceStatus) voiceStatus.textContent = 'A seleção de voz não é suportada neste navegador.';
     return;
@@ -126,8 +131,15 @@ export function initSpeech() {
 
   refreshVoiceOptions();
   synth.addEventListener('voiceschanged', refreshVoiceOptions);
+  if (accentSelect) {
+    accentSelect.value = readJSON(ACCENT_KEY, 'en-GB');
+    accentSelect.addEventListener('change', () => {
+      writeJSON(ACCENT_KEY, accentSelect.value);
+      refreshVoiceOptions();
+    });
+  }
   voiceSelect?.addEventListener('change', () => {
-    cachedVoice = englishVoices().find((voice) => voice.voiceURI === voiceSelect.value) ?? null;
+    cachedVoice = voicesForAccent().find((voice) => voice.voiceURI === voiceSelect.value) ?? null;
     writeJSON(VOICE_KEY, voiceSelect.value);
     voiceStatus.textContent = 'Voz salva neste navegador.';
   });

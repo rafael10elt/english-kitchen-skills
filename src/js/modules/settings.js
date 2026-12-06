@@ -1,12 +1,31 @@
-import { clearProgress, exportProgress, importProgress } from '../utils/storage.js';
+import {
+  clearProgress,
+  exportProgress,
+  importProgress,
+  readJSON,
+  writeJSON,
+} from '../utils/storage.js';
 
 const BACKUP_NAME = 'technical-english-progress.json';
 
 export function initSettings() {
+  const themeSelect = document.getElementById('theme-mode');
   const exportButton = document.getElementById('export-progress');
   const importInput = document.getElementById('import-progress');
   const clearButton = document.getElementById('clear-progress');
   const status = document.getElementById('progress-status');
+
+  const applyTheme = (theme) => {
+    const selectedTheme = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = selectedTheme;
+    if (themeSelect) themeSelect.value = selectedTheme;
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = selectedTheme === 'dark' ? '#111a16' : '#f7f4ec';
+    writeJSON('theme.v1', selectedTheme);
+  };
+
+  applyTheme(readJSON('theme.v1', 'dark'));
+  themeSelect?.addEventListener('change', () => applyTheme(themeSelect.value));
 
   exportButton?.addEventListener('click', () => {
     const data = exportProgress();
@@ -15,7 +34,10 @@ export function initSettings() {
       return;
     }
 
-    const file = new Blob([JSON.stringify({ version: 1, savedAt: new Date().toISOString(), progress: data }, null, 2)], { type: 'application/json' });
+    const file = new Blob(
+      [JSON.stringify({ version: 1, savedAt: new Date().toISOString(), progress: data }, null, 2)],
+      { type: 'application/json' },
+    );
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;

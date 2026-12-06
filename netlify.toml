@@ -5,6 +5,7 @@
 [build.environment]
   NODE_VERSION = "22"
   NPM_FLAGS = "--no-audit --no-fund"
+  ONNXRUNTIME_NODE_INSTALL_CUDA = "skip"
 
 [dev]
   command = "npm run dev"

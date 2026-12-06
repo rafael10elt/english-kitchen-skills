@@ -8,9 +8,9 @@
   padding-left: max(var(--page-gutter), env(safe-area-inset-left));
   background: linear-gradient(
     135deg,
-    var(--color-brand-deep) 0%,
-    var(--color-brand-dark) 48%,
-    #2a7a60 100%
+    #10251d 0%,
+    #174332 48%,
+    #24664b 100%
   );
   color: #ffffff;
 }

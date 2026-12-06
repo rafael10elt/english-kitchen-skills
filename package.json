@@ -23,8 +23,5 @@
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "vite": "^8.4.1"
-  },
-  "dependencies": {
-    "kokoro-js": "^1.2.1"
   }
 }

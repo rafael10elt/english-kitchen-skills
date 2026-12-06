@@ -93,13 +93,6 @@
     </div>
 
     <main class="main" id="main">
-      <div class="voice-loading" id="voice-loading" hidden role="status" aria-live="polite">
-        <p id="voice-loading-text">Preparando vozes English (UK/US)…</p>
-        <progress id="voice-loading-bar" max="100" value="0"></progress>
-        <button class="btn btn--ghost" id="retry-voice-download" type="button" hidden>
-          Tentar novamente
-        </button>
-      </div>
       <section class="area-picker" id="area-picker" aria-labelledby="area-picker-title">
         <p class="eyebrow eyebrow--dark">English for work</p>
         <h2 id="area-picker-title">Choose your study area</h2>
@@ -151,26 +144,17 @@
         </div>
         <div class="settings-card">
           <h3>Pronúncia</h3>
-          <p>
-            A voz inglesa disponível no aparelho começa a falar imediatamente. Se o aparelho não
-            tiver uma voz em inglês, o sistema prepara uma voz local como alternativa.
-          </p>
+          <p>Usa uma voz feminina em inglês disponível no aparelho, sem downloads adicionais.</p>
           <label for="speech-accent">Tipo de inglês</label>
           <select id="speech-accent" class="settings-select">
             <option value="en-GB">English (UK)</option>
             <option value="en-US">English (US)</option>
-          </select>
-          <label for="speech-gender">Tipo de voz</label>
-          <select id="speech-gender" class="settings-select">
-            <option value="female">Feminina</option>
-            <option value="male">Masculina</option>
           </select>
           <label for="speech-voice">Voz em inglês</label>
           <div class="settings-inline">
             <select id="speech-voice" disabled></select
             ><button class="btn btn--ghost" type="button" id="preview-voice">Ouvir amostra</button>
           </div>
-          <progress id="speech-download-progress" max="100" value="0" hidden></progress>
           <p class="note" id="voice-status" role="status" aria-live="polite"></p>
         </div>
         <div class="settings-card">

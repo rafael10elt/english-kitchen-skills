@@ -1,8 +1,8 @@
-# Kitchen English Study Guide
+# Technical English Study Guide
 
-Guia de estudo mobile-first de inglês para cozinha, feito para quem quer trabalhar como
-**Kitchen Assistant** ou **Kitchen Porter** na Irlanda. Reúne vocabulário, pronúncia, frases do dia
-a dia e um quiz — tudo em uma única página estática, rápida e sem backend.
+Guia de estudo mobile-first de inglês técnico para cozinha, manutenção elétrica e HealthCare. Reúne
+vocabulário, pronúncia, frases de trabalho, diálogos por função, níveis de dificuldade, progresso
+local e quizzes — tudo em uma única página estática, rápida e sem backend.
 
 O conteúdo original foi migrado de um arquivo HTML único para uma estrutura Vite com CSS e
 JavaScript modulares, pronta para deploy na Netlify.
@@ -85,6 +85,8 @@ Para adicionar ou editar perguntas do quiz, altere `src/data/quiz-questions.js`.
 - Seções expansíveis, além de “Expandir tudo” e “Recolher tudo”
 - Checklist das 20 palavras essenciais com progresso salvo no dispositivo
 - Quiz com 10 perguntas sorteadas, feedback imediato, explicações e melhor pontuação salva
+- Trilhas de manutenção elétrica e HealthCare com vocabulário por nível, diálogos por função,
+  progresso independente e melhor pontuação do quiz por nível
 - Pronúncia via Web Speech API, com botão oculto quando o navegador não oferece suporte
 - Deep links (`/#s10`, `/#quiz`) abrem automaticamente a seção correspondente
 - Suporte a `prefers-reduced-motion`, `prefers-contrast: more` e impressão

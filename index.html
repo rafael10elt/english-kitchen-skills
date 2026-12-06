@@ -8,26 +8,27 @@
     />
     <meta name="theme-color" content="#183c35" />
     <meta name="color-scheme" content="light" />
-    <title>Kitchen English — Study Guide</title>
+    <title>Technical English for Work — Study Guide</title>
     <meta
       name="description"
-      content="Practical English for kitchen assistants and kitchen porters: utensils, equipment, cooking verbs, ingredients, food hygiene, chef instructions, useful phrases and a quiz."
+      content="Practical technical English for kitchen work, electrical maintenance and healthcare. Learn workplace vocabulary, useful phrases and pronunciation."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="stylesheet" href="/src/styles/main.css" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Kitchen English Study Guide" />
-    <meta property="og:title" content="Kitchen English — Study Guide" />
+    <meta property="og:site_name" content="Technical English Study Guide" />
+    <meta property="og:title" content="Technical English for Work — Study Guide" />
     <meta
       property="og:description"
-      content="Build vocabulary and confidence for Kitchen Assistant and Kitchen Porter jobs, kitchen trials and everyday communication with chefs."
+      content="Build workplace English for kitchen work, electrical maintenance and healthcare."
     />
     <meta name="twitter:card" content="summary" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Kitchen English" />
+    <meta name="apple-mobile-web-app-title" content="Technical English" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <noscript><style>#area-picker{display:none!important}#kitchen-study[hidden]{display:block!important}</style></noscript>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -35,27 +36,25 @@
 
     <header class="hero" id="top">
       <div class="hero__inner">
-        <p class="eyebrow">English for kitchen work • Ireland</p>
-        <h1 id="page-title" tabindex="-1">Kitchen English<br /><span>Study Guide</span></h1>
+        <p class="eyebrow">English for professional work</p>
+        <h1 id="page-title" tabindex="-1">Technical English<br /><span>Study Guide</span></h1>
         <p class="hero__lead">
-          Build the vocabulary and confidence for Kitchen Assistant and Kitchen Porter jobs, kitchen
-          trials and everyday communication with chefs.
+          Build practical English for workplace communication in kitchen work, electrical
+          maintenance and healthcare.
         </p>
         <div class="hero__visuals" aria-hidden="true">
-          <div class="visual"><span class="visual__icon">🔪</span><span>Utensils</span></div>
-          <div class="visual"><span class="visual__icon">🥕</span><span>Food prep</span></div>
-          <div class="visual"><span class="visual__icon">🧼</span><span>Hygiene</span></div>
+          <div class="visual"><span class="visual__icon">🍽️</span><span>Kitchen</span></div>
+          <div class="visual"><span class="visual__icon">⚡</span><span>Electrical</span></div>
+          <div class="visual"><span class="visual__icon">＋</span><span>HealthCare</span></div>
           <div class="visual"><span class="visual__icon">🗣️</span><span>Speaking</span></div>
         </div>
         <div class="hero__actions">
-          <a class="btn btn--light" href="#s10">Start with essentials</a>
-          <a class="btn btn--outline" href="#quiz">Take the quiz</a>
+          <a class="btn btn--light" href="#area-picker">Choose a study area</a>
         </div>
         <p class="hero__stats">
-          <span><strong data-stat="sections">10</strong> sections</span>
-          <span><strong data-stat="words">200</strong> words</span>
-          <span><strong data-stat="phrases">54</strong> phrases</span>
-          <span><strong data-stat="questions">20</strong> quiz questions</span>
+          <span><strong>3</strong> professional areas</span>
+          <span><strong>EN → PT</strong> vocabulary</span>
+          <span><strong>Audio</strong> pronunciation practice</span>
         </p>
       </div>
     </header>
@@ -77,6 +76,27 @@
     </div>
 
     <main class="main" id="main">
+      <section class="area-picker" id="area-picker" aria-labelledby="area-picker-title">
+        <p class="eyebrow eyebrow--dark">English for work</p>
+        <h2 id="area-picker-title">Choose your study area</h2>
+        <p>Aprenda vocabulário e frases práticas em inglês para o seu ambiente de trabalho.</p>
+        <div class="area-cards">
+          <button class="area-card area-card--kitchen" type="button" data-area="kitchen">
+            <span class="area-card__icon" aria-hidden="true">🍽️</span><span class="area-card__title">Kitchen</span>
+            <span class="area-card__copy">Food preparation, equipment, hygiene and communication with the team.</span><span class="area-card__cta">Abrir trilha <span aria-hidden="true">→</span></span>
+          </button>
+          <button class="area-card area-card--electrical" type="button" data-area="electrical">
+            <span class="area-card__icon" aria-hidden="true">⚡</span><span class="area-card__title">Electrical Maintenance</span>
+            <span class="area-card__copy">Tools, fault finding, safety checks and clear maintenance reports.</span><span class="area-card__cta">Abrir trilha <span aria-hidden="true">→</span></span>
+          </button>
+          <button class="area-card area-card--healthcare" type="button" data-area="healthcare">
+            <span class="area-card__icon" aria-hidden="true">＋</span><span class="area-card__title">HealthCare</span>
+            <span class="area-card__copy">Care routines, patient comfort, observations and respectful communication.</span><span class="area-card__cta">Abrir trilha <span aria-hidden="true">→</span></span>
+          </button>
+        </div>
+        <p class="area-picker__tip">Dica: ouça cada expressão, repita em voz alta e pratique as frases como uma situação real de trabalho.</p>
+      </section>
+      <div id="kitchen-study" hidden>
       <div class="intro">
         <p>
           <strong>How to study:</strong> Open one section at a time. Tap the speaker button to hear
@@ -3792,6 +3812,8 @@
           <p class="callout">The quiz needs JavaScript. You can still study every section above.</p>
         </noscript>
       </section>
+      </div>
+      <section id="area-study" class="area-study" hidden aria-live="polite"></section>
     </main>
 
     <footer class="site-footer">

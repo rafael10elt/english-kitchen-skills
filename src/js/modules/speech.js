@@ -1,16 +1,27 @@
 import { announce } from '../utils/dom.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 
+const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const ACCENT_KEY = 'speech.accent.v1';
 const VOICE_KEY = 'speech.voice.v1';
 const FEMALE_VOICE_HINTS =
   /female|woman|emma|libby|sonia|amy|aria|jenny|samantha|zira|susan|karen|moira|tessa|ava|bella|isabella|lily|victoria|hazel|catherine|olivia|sarah|natasha|serena|kate|google uk english female/i;
+const DEFAULT_VOICE = { 'en-GB': 'bf_emma', 'en-US': 'af_bella' };
 
 let initialized = false;
+let model = null;
+let modelPromise = null;
+let activeSource = null;
+let activeButton = null;
+let audioContext = null;
 let accentSelect = null;
 let voiceSelect = null;
 let voiceStatus = null;
-let activeButton = null;
+let downloadProgress = null;
+let loadingBanner = null;
+let loadingText = null;
+let loadingBar = null;
+let retryButton = null;
 
 function selectedAccent() {
   return readJSON(ACCENT_KEY, 'en-GB') === 'en-US' ? 'en-US' : 'en-GB';
@@ -20,36 +31,36 @@ function systemVoices() {
   return 'speechSynthesis' in window ? window.speechSynthesis.getVoices() : [];
 }
 
-function matchingVoices() {
-  const english = systemVoices().filter((voice) => /^en(-|_|$)/i.test(voice.lang));
+function femaleSystemVoices() {
   const accent = selectedAccent().toLowerCase();
-  const exact = english.filter((voice) => voice.lang.toLowerCase() === accent);
-  const regional = exact.length
-    ? exact
-    : english.filter((voice) => voice.lang.toLowerCase().startsWith(accent));
-  const choices = regional.length ? regional : english;
-  const female = choices.filter((voice) =>
-    FEMALE_VOICE_HINTS.test(`${voice.name} ${voice.voiceURI}`),
-  );
-
-  // Browsers do not expose a standard voice-gender field. Prefer clearly named
-  // feminine voices; if the device hides gender, keep its English voices usable.
-  return { voices: female.length ? female : choices, hasFemaleLabel: female.length > 0, english };
+  const english = systemVoices().filter((voice) => /^en(-|_|$)/i.test(voice.lang));
+  const region = english.filter((voice) => voice.lang.toLowerCase().startsWith(accent));
+  const choices = region.length ? region : english;
+  return choices.filter((voice) => FEMALE_VOICE_HINTS.test(`${voice.name} ${voice.voiceURI}`));
 }
 
 function refreshVoiceOptions() {
   if (!voiceSelect) return;
-  const { voices, hasFemaleLabel, english } = matchingVoices();
+  const voices = model
+    ? Object.entries(model.voices).filter(
+        ([id, voice]) =>
+          id.startsWith(selectedAccent() === 'en-GB' ? 'b' : 'a') &&
+          voice.gender?.toLowerCase() === 'female',
+      )
+    : [];
   const savedVoice = readJSON(VOICE_KEY, '');
-  const selected = voices.some((voice) => voice.voiceURI === savedVoice)
+  const preferred = DEFAULT_VOICE[selectedAccent()];
+  const selected = voices.some(([id]) => id === savedVoice)
     ? savedVoice
-    : voices[0]?.voiceURI;
+    : voices.some(([id]) => id === preferred)
+      ? preferred
+      : voices[0]?.[0];
 
   voiceSelect.replaceChildren();
-  voices.forEach((voice) => {
+  voices.forEach(([id, voice]) => {
     const option = document.createElement('option');
-    option.value = voice.voiceURI;
-    option.textContent = `${voice.name} (${voice.lang})`;
+    option.value = id;
+    option.textContent = voice.name;
     voiceSelect.append(option);
   });
   voiceSelect.disabled = voices.length <= 1;
@@ -57,40 +68,68 @@ function refreshVoiceOptions() {
     voiceSelect.value = selected;
     writeJSON(VOICE_KEY, selected);
   }
-
-  if (!voiceStatus) return;
-  if (hasFemaleLabel) {
-    voiceStatus.textContent = `${voices.length} voz(es) feminina(s) em inglês disponíveis no aparelho.`;
-  } else if (voices.length) {
-    voiceStatus.textContent =
-      'O aparelho não informa o gênero das vozes; usando uma voz em inglês do sistema.';
-  } else if (english.length) {
-    voiceStatus.textContent = 'Não há voz disponível para o sotaque selecionado.';
-  } else {
-    voiceStatus.textContent = 'Nenhuma voz em inglês foi disponibilizada pelo aparelho.';
+  if (voiceStatus && !model) {
+    voiceStatus.textContent = femaleSystemVoices().length
+      ? 'Voz feminina em inglês do aparelho disponível.'
+      : 'Preparando a voz feminina em inglês…';
+  } else if (voiceStatus && voices.length) {
+    voiceStatus.textContent = `Vozes femininas ${selectedAccent() === 'en-GB' ? 'britânicas' : 'americanas'} prontas.`;
   }
 }
 
-function chooseVoice() {
-  const voices = matchingVoices().voices;
-  const saved = readJSON(VOICE_KEY, '');
-  return voices.find((voice) => voice.voiceURI === saved) || voices[0] || null;
+function setLoadingText(message) {
+  if (voiceStatus) voiceStatus.textContent = message;
+  if (loadingText) loadingText.textContent = message;
 }
 
-async function waitForVoices() {
-  if (systemVoices().length) return;
-  await new Promise((resolve) => {
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      window.speechSynthesis.removeEventListener?.('voiceschanged', finish);
-      resolve();
-    };
-    window.speechSynthesis.addEventListener?.('voiceschanged', finish, { once: true });
-    setTimeout(finish, 1200);
-  });
-  refreshVoiceOptions();
+function updateDownloadProgress(info) {
+  if (info.status === 'progress' && info.total > 0) {
+    if (loadingBanner) loadingBanner.hidden = false;
+    if (downloadProgress) {
+      downloadProgress.hidden = false;
+      downloadProgress.value = info.progress;
+    }
+    if (loadingBar) loadingBar.value = info.progress;
+    setLoadingText(`Baixando a voz feminina (${Math.round(info.progress)}%).`);
+  } else if (info.status === 'download') {
+    if (loadingBanner) loadingBanner.hidden = false;
+    setLoadingText('Baixando a voz feminina para este navegador…');
+  }
+}
+
+function loadModel() {
+  if (model) return Promise.resolve(model);
+  if (modelPromise) return modelPromise;
+  if (loadingBanner) loadingBanner.hidden = false;
+  setLoadingText('Preparando a voz feminina. Na primeira visita, o navegador baixa o modelo.');
+  modelPromise = import('kokoro-js')
+    .then(({ KokoroTTS }) =>
+      KokoroTTS.from_pretrained(MODEL_ID, {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: updateDownloadProgress,
+      }),
+    )
+    .then((loadedModel) => {
+      model = loadedModel;
+      if (downloadProgress) downloadProgress.hidden = true;
+      if (loadingBar) loadingBar.value = 100;
+      if (loadingBanner) loadingBanner.hidden = true;
+      if (retryButton) retryButton.hidden = true;
+      refreshVoiceOptions();
+      return model;
+    })
+    .catch((error) => {
+      modelPromise = null;
+      if (downloadProgress) downloadProgress.hidden = true;
+      setLoadingText(
+        `Não foi possível iniciar o áudio: ${error?.message || 'falha ao carregar o modelo'}`,
+      );
+      if (loadingBanner) loadingBanner.hidden = false;
+      if (retryButton) retryButton.hidden = false;
+      throw error;
+    });
+  return modelPromise;
 }
 
 function finishButton(button) {
@@ -99,45 +138,93 @@ function finishButton(button) {
   if (activeButton === button) activeButton = null;
 }
 
+function speakWithSystem(text, button, voice) {
+  return new Promise((resolve, reject) => {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = voice.lang;
+    utterance.voice = voice;
+    utterance.rate = 0.92;
+    utterance.onend = () => {
+      finishButton(button);
+      resolve();
+    };
+    utterance.onerror = (event) => reject(new Error(event.error || 'speech synthesis failed'));
+    window.speechSynthesis.speak(utterance);
+    if (voiceStatus) voiceStatus.textContent = 'Falando com a voz feminina do aparelho…';
+  });
+}
+
+async function speakWithModel(text, button) {
+  const readyModel = await loadModel();
+  const voice = voiceSelect?.value || DEFAULT_VOICE[selectedAccent()];
+  const result = await readyModel.generate(text, { voice });
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) {
+    const url = URL.createObjectURL(result.toBlob());
+    const audio = new Audio(url);
+    audio.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
+    await audio.play();
+    audio.addEventListener('ended', () => finishButton(button), { once: true });
+    return;
+  }
+
+  audioContext ||= new Context();
+  await audioContext.resume();
+  const buffer = audioContext.createBuffer(1, result.audio.length, result.sampling_rate);
+  buffer.copyToChannel(result.audio, 0);
+  const source = audioContext.createBufferSource();
+  activeSource = source;
+  source.buffer = buffer;
+  source.connect(audioContext.destination);
+  source.addEventListener(
+    'ended',
+    () => {
+      if (activeSource === source) activeSource = null;
+      finishButton(button);
+    },
+    { once: true },
+  );
+  source.start();
+  if (voiceStatus) voiceStatus.textContent = 'Falando com a voz feminina…';
+}
+
 async function speak(text, button) {
   if (!text) return;
-  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-    if (voiceStatus) voiceStatus.textContent = 'Este navegador não oferece leitura de voz.';
-    announce('Este navegador não oferece leitura de voz.');
-    return;
+  if (audioContext?.state === 'suspended') audioContext.resume().catch(() => {});
+  if (!audioContext && (window.AudioContext || window.webkitAudioContext)) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    audioContext = new Context();
+    audioContext.resume().catch(() => {});
   }
-
-  await waitForVoices();
-  const voice = chooseVoice();
-  if (!voice) {
-    if (voiceStatus)
-      voiceStatus.textContent = 'Este aparelho não disponibilizou uma voz em inglês.';
-    announce('Este aparelho não disponibilizou uma voz em inglês.');
-    return;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (activeSource) {
+    try {
+      activeSource.stop();
+    } catch {
+      // Já foi encerrado.
+    }
+    activeSource.disconnect();
+    activeSource = null;
   }
-
-  window.speechSynthesis.cancel();
-  activeButton?.classList.remove('is-speaking');
-  activeButton?.removeAttribute('aria-busy');
+  finishButton(activeButton);
   activeButton = button ?? null;
   button?.classList.add('is-speaking');
   button?.setAttribute('aria-busy', 'true');
 
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = voice?.lang || selectedAccent();
-  if (voice) utterance.voice = voice;
-  utterance.rate = 0.92;
-  utterance.pitch = 1.05;
-  utterance.onend = () => finishButton(button);
-  utterance.onerror = (event) => {
+  try {
+    const nativeVoice = femaleSystemVoices()[0];
+    if (nativeVoice) await speakWithSystem(text, button, nativeVoice);
+    else await speakWithModel(text, button);
+  } catch (error) {
     finishButton(button);
+    if (!loadingBanner?.hidden) {
+      announce('Não foi possível iniciar a voz feminina. Tente novamente.');
+      return;
+    }
     if (voiceStatus)
-      voiceStatus.textContent = `O aparelho não conseguiu iniciar a voz (${event.error || 'erro de síntese'}).`;
-    announce('O aparelho não conseguiu iniciar a voz.');
-  };
-
-  window.speechSynthesis.speak(utterance);
-  if (voiceStatus) voiceStatus.textContent = 'Falando com a voz em inglês do aparelho…';
+      voiceStatus.textContent = `O áudio não iniciou: ${error?.message || 'erro de reprodução'}`;
+    announce('O áudio não iniciou. Tente novamente.');
+  }
 }
 
 export function initSpeech() {
@@ -146,6 +233,11 @@ export function initSpeech() {
   accentSelect = document.getElementById('speech-accent');
   voiceSelect = document.getElementById('speech-voice');
   voiceStatus = document.getElementById('voice-status');
+  downloadProgress = document.getElementById('speech-download-progress');
+  loadingBanner = document.getElementById('voice-loading');
+  loadingText = document.getElementById('voice-loading-text');
+  loadingBar = document.getElementById('voice-loading-bar');
+  retryButton = document.getElementById('retry-voice-download');
 
   accentSelect.value = selectedAccent();
   accentSelect.addEventListener('change', () => {
@@ -156,6 +248,7 @@ export function initSpeech() {
   document.getElementById('preview-voice')?.addEventListener('click', (event) => {
     speak('Hello! This is an English pronunciation sample.', event.currentTarget);
   });
+  retryButton?.addEventListener('click', () => loadModel().catch(() => {}));
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest('[data-say]');
@@ -170,4 +263,5 @@ export function initSpeech() {
     setTimeout(refreshVoiceOptions, 300);
     setTimeout(refreshVoiceOptions, 1200);
   }
+  loadModel().catch(() => {});
 }

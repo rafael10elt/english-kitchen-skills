@@ -93,6 +93,13 @@
     </div>
 
     <main class="main" id="main">
+      <div class="voice-loading" id="voice-loading" hidden role="status" aria-live="polite">
+        <p id="voice-loading-text">Preparando a voz feminina em inglês…</p>
+        <progress id="voice-loading-bar" max="100" value="0"></progress>
+        <button class="btn btn--ghost" id="retry-voice-download" type="button" hidden>
+          Tentar novamente
+        </button>
+      </div>
       <section class="area-picker" id="area-picker" aria-labelledby="area-picker-title">
         <p class="eyebrow eyebrow--dark">English for work</p>
         <h2 id="area-picker-title">Choose your study area</h2>
@@ -144,7 +151,10 @@
         </div>
         <div class="settings-card">
           <h3>Pronúncia</h3>
-          <p>Usa uma voz feminina em inglês disponível no aparelho, sem downloads adicionais.</p>
+          <p>
+            A voz feminina em inglês é preparada automaticamente neste navegador. Se o aparelho
+            tiver uma voz feminina inglesa, ela será usada enquanto o modelo é carregado.
+          </p>
           <label for="speech-accent">Tipo de inglês</label>
           <select id="speech-accent" class="settings-select">
             <option value="en-GB">English (UK)</option>
@@ -155,6 +165,7 @@
             <select id="speech-voice" disabled></select
             ><button class="btn btn--ghost" type="button" id="preview-voice">Ouvir amostra</button>
           </div>
+          <progress id="speech-download-progress" max="100" value="0" hidden></progress>
           <p class="note" id="voice-status" role="status" aria-live="polite"></p>
         </div>
         <div class="settings-card">

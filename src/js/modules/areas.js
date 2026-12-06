@@ -111,7 +111,7 @@ function renderArea(key, root) {
   };
   levelBar.addEventListener('change', levelChange);
 
-  const dialogue = document.createElement('section'); dialogue.className = 'area-dialogue';
+  const dialogue = document.createElement('section'); dialogue.className = 'area-dialogue'; dialogue.id = 'area-speaking';
   dialogue.innerHTML = '<div class="area-dialogue__head"><div><p class="eyebrow eyebrow--dark">Speaking practice</p><h3>Prática de diálogo por função</h3></div><label>Seu papel<select data-role></select></label></div><div class="area-dialogue__lines" data-dialogue-lines></div>';
   const roleSelect = dialogue.querySelector('[data-role]');
   Object.keys(area.dialogues).forEach((role) => { const option = document.createElement('option'); option.value = role; option.textContent = role; roleSelect.append(option); });
@@ -137,17 +137,58 @@ function renderArea(key, root) {
 
 export function initAreas() {
   const picker = document.getElementById('area-picker'); const kitchen = document.getElementById('kitchen-study'); const view = document.getElementById('area-study'); const nav = document.getElementById('section-nav'); const navShell = nav?.closest('.nav-shell');
-  if (!picker || !kitchen || !view || !nav) return;
+  const settings = document.getElementById('settings-screen');
+  if (!picker || !kitchen || !view || !nav || !settings) return;
   if (navShell) navShell.hidden = true;
-  function showPicker() { picker.hidden = false; kitchen.hidden = true; view.hidden = true; nav.replaceChildren(); if (navShell) navShell.hidden = true; window.history.replaceState(null, '', window.location.pathname + window.location.search); window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('page-title')?.focus({ preventScroll: true }); }
-  picker.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-area]'); if (!button) return;
-    const key = button.dataset.area; picker.hidden = true; if (navShell) navShell.hidden = false;
-    if (key === 'kitchen') { kitchen.hidden = false; view.hidden = true; nav.innerHTML = '<a class="nav__link" data-nav-link href="#s1">01 Utensils</a><a class="nav__link" data-nav-link href="#s2">02 Equipment</a><a class="nav__link" data-nav-link href="#s3">03 Verbs</a><a class="nav__link" data-nav-link href="#s4">04 Ingredients</a><a class="nav__link" data-nav-link href="#s5">05 Hygiene</a><a class="nav__link" data-nav-link href="#s6">06 Phrases</a><a class="nav__link" data-nav-link href="#s7">07 Chef instructions</a><a class="nav__link" data-nav-link href="#s8">08 Quantities</a><a class="nav__link" data-nav-link href="#s9">09 Dialogue</a><a class="nav__link" data-nav-link href="#s10">10 Essentials</a><a class="nav__link" data-nav-link href="#quiz">Quiz</a><button class="nav__link" type="button" data-area-home>← Áreas</button>'; window.location.hash = 's10'; return; }
+  let settingsReturn = 'picker';
+  function showPicker() { settings.hidden = true; picker.hidden = false; kitchen.hidden = true; view.hidden = true; nav.replaceChildren(); if (navShell) navShell.hidden = true; window.history.replaceState(null, '', window.location.pathname + window.location.search); window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('page-title')?.focus({ preventScroll: true }); }
+  function openArea(key) {
+    if (key !== 'kitchen' && !areas[key]) key = 'kitchen';
+    if (settings.hidden === false) settings.hidden = true;
+    picker.hidden = true;
+    if (navShell) navShell.hidden = false;
+    writeJSON('areas.active.v1', key);
+    if (key === 'kitchen') {
+      kitchen.hidden = false; view.hidden = true;
+      nav.innerHTML = '<a class="nav__link" data-nav-link href="#s1">01 Utensils</a><a class="nav__link" data-nav-link href="#s2">02 Equipment</a><a class="nav__link" data-nav-link href="#s3">03 Verbs</a><a class="nav__link" data-nav-link href="#s4">04 Ingredients</a><a class="nav__link" data-nav-link href="#s5">05 Hygiene</a><a class="nav__link" data-nav-link href="#s6">06 Phrases</a><a class="nav__link" data-nav-link href="#s7">07 Chef instructions</a><a class="nav__link" data-nav-link href="#s8">08 Quantities</a><a class="nav__link" data-nav-link href="#s9">09 Dialogue</a><a class="nav__link" data-nav-link href="#s10">10 Essentials</a><a class="nav__link" data-nav-link href="#quiz">Quiz</a><button class="nav__link" type="button" data-area-home>⌂ Home</button><button class="nav__link" type="button" data-settings-open>⚙ Settings</button>';
+      return;
+    }
     kitchen.hidden = true; view.hidden = false; renderArea(key, view); nav.replaceChildren();
     areas[key].lessons.forEach((lesson, index) => { const link = document.createElement('a'); link.className = 'nav__link'; link.href = `#area-${key}-${index + 1}`; link.textContent = lesson.title; nav.append(link); });
-    const home = document.createElement('button'); home.className = 'nav__link'; home.type = 'button'; home.dataset.areaHome = ''; home.textContent = '← Áreas'; nav.append(home); window.scrollTo({ top: 0, behavior: 'smooth' });
+    const home = document.createElement('button'); home.className = 'nav__link'; home.type = 'button'; home.dataset.areaHome = ''; home.textContent = '⌂ Home'; nav.append(home);
+    const settingsButton = document.createElement('button'); settingsButton.className = 'nav__link'; settingsButton.type = 'button'; settingsButton.dataset.settingsOpen = ''; settingsButton.textContent = '⚙ Settings'; nav.append(settingsButton);
+  }
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const areaButton = event.target.closest('[data-area]');
+    if (areaButton) { openArea(areaButton.dataset.area); return; }
+    if (event.target.closest('[data-home], [data-area-home], [data-back]')) { showPicker(); return; }
+    if (event.target.closest('[data-settings-open]') && settings.hidden) {
+      settingsReturn = !picker.hidden ? 'picker' : !kitchen.hidden ? 'kitchen' : 'area';
+      picker.hidden = true; kitchen.hidden = true; view.hidden = true; settings.hidden = false;
+      if (navShell) navShell.hidden = true;
+      settings.querySelector('#speech-voice')?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target.closest('[data-settings-close]')) {
+      settings.hidden = true;
+      picker.hidden = settingsReturn !== 'picker';
+      kitchen.hidden = settingsReturn !== 'kitchen';
+      view.hidden = settingsReturn !== 'area';
+      if (navShell) navShell.hidden = settingsReturn === 'picker';
+      document.querySelector('[data-settings-open]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target.closest('[data-speaking-shortcut]')) {
+      const activeArea = readJSON('areas.active.v1', 'kitchen');
+      const targetId = activeArea === 'kitchen' ? 's9' : 'area-speaking';
+      openArea(activeArea);
+      window.setTimeout(() => {
+        const target = document.getElementById(targetId);
+        if (targetId === 's9') target?.querySelector('details')?.setAttribute('open', '');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 0);
+    }
   });
-  document.addEventListener('click', (event) => { if (event.target.closest('[data-area-home], [data-back]')) showPicker(); });
   view.addEventListener('input', (event) => { if (!event.target.matches('.area-filter input')) return; const query = event.target.value.trim().toLocaleLowerCase(); view.querySelectorAll('.lesson').forEach((section) => { const match = section.textContent.toLocaleLowerCase().includes(query); section.hidden = !match; if (query && match) section.querySelector('details').open = true; }); });
 }

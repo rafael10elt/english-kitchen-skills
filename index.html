@@ -36,17 +36,21 @@
 
     <header class="hero" id="top">
       <div class="hero__inner">
+        <div class="site-actions" aria-label="Main actions">
+          <button class="site-action" type="button" data-home>⌂ <span>Home</span></button>
+          <button class="site-action" type="button" data-settings-open>⚙ <span>Settings</span></button>
+        </div>
         <p class="eyebrow">English for professional work</p>
         <h1 id="page-title" tabindex="-1">Technical English<br /><span>Study Guide</span></h1>
         <p class="hero__lead">
           Build practical English for workplace communication in kitchen work, electrical
           maintenance and healthcare.
         </p>
-        <div class="hero__visuals" aria-hidden="true">
-          <div class="visual"><span class="visual__icon">🍽️</span><span>Kitchen</span></div>
-          <div class="visual"><span class="visual__icon">⚡</span><span>Electrical</span></div>
-          <div class="visual"><span class="visual__icon">＋</span><span>HealthCare</span></div>
-          <div class="visual"><span class="visual__icon">🗣️</span><span>Speaking</span></div>
+        <div class="hero__visuals">
+          <button class="visual" type="button" data-area="kitchen"><span class="visual__icon" aria-hidden="true">🍽️</span><span>Kitchen</span></button>
+          <button class="visual" type="button" data-area="electrical"><span class="visual__icon" aria-hidden="true">⚡</span><span>Electrical</span></button>
+          <button class="visual" type="button" data-area="healthcare"><span class="visual__icon" aria-hidden="true">＋</span><span>HealthCare</span></button>
+          <button class="visual" type="button" data-speaking-shortcut><span class="visual__icon" aria-hidden="true">🗣️</span><span>Speaking</span></button>
         </div>
         <div class="hero__actions">
           <a class="btn btn--light" href="#area-picker">Choose a study area</a>
@@ -95,6 +99,30 @@
           </button>
         </div>
         <p class="area-picker__tip">Dica: ouça cada expressão, repita em voz alta e pratique as frases como uma situação real de trabalho.</p>
+      </section>
+      <section class="settings-screen" id="settings-screen" hidden aria-labelledby="settings-title">
+        <button class="btn btn--ghost" type="button" data-settings-close>← Voltar</button>
+        <p class="eyebrow eyebrow--dark">Preferências</p>
+        <h2 id="settings-title">Settings</h2>
+        <p class="settings-intro">Suas preferências e seu progresso ficam salvos neste navegador, sem conta ou banco de dados.</p>
+        <div class="settings-card">
+          <h3>Pronúncia</h3>
+          <p>Selecione uma voz em inglês. A disponibilidade depende das vozes instaladas no seu dispositivo.</p>
+          <label for="speech-voice">Voz em inglês</label>
+          <div class="settings-inline"><select id="speech-voice"></select><button class="btn btn--ghost" type="button" id="preview-voice">Ouvir amostra</button></div>
+          <p class="note" id="voice-status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="settings-card">
+          <h3>Progresso neste navegador</h3>
+          <p>O progresso é salvo automaticamente no armazenamento local do navegador. Exporte um arquivo para guardar uma cópia ou restaurá-la em outro dispositivo.</p>
+          <div class="settings-actions">
+            <button class="btn" type="button" id="export-progress">Baixar backup</button>
+            <label class="btn btn--ghost" for="import-progress">Restaurar backup</label>
+            <input id="import-progress" type="file" accept="application/json,.json" hidden />
+            <button class="btn btn--danger" type="button" id="clear-progress">Limpar todo o progresso</button>
+          </div>
+          <p class="note" id="progress-status" role="status" aria-live="polite"></p>
+        </div>
       </section>
       <div id="kitchen-study" hidden>
       <div class="intro">

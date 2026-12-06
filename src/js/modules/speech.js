@@ -44,8 +44,18 @@ function currentSystemVoices() {
 
 function voiceGender(voice) {
   const label = `${voice.name} ${voice.voiceURI}`.toLowerCase();
-  if (/female|woman|emma|libby|sonia|amy|aria|jenny|samantha|zira|susan|karen|moira|tessa|ava|bella/.test(label)) return 'female';
-  if (/male|man|george|ryan|brian|daniel|david|guy|arthur|oliver|tom|alex|fred|michael|fable/.test(label)) return 'male';
+  if (
+    /female|woman|emma|libby|sonia|amy|aria|jenny|samantha|zira|susan|karen|moira|tessa|ava|bella/.test(
+      label,
+    )
+  )
+    return 'female';
+  if (
+    /male|man|george|ryan|brian|daniel|david|guy|arthur|oliver|tom|alex|fred|michael|fable/.test(
+      label,
+    )
+  )
+    return 'male';
   return 'unknown';
 }
 
@@ -54,40 +64,49 @@ function matchingSystemVoices() {
   const gender = selectedGender();
   const english = currentSystemVoices().filter((voice) => /^en(-|_|$)/i.test(voice.lang));
   const exactAccent = english.filter((voice) => voice.lang.toLowerCase() === accent);
-  const regional = exactAccent.length ? exactAccent : english.filter((voice) => voice.lang.toLowerCase().startsWith(accent));
+  const regional = exactAccent.length
+    ? exactAccent
+    : english.filter((voice) => voice.lang.toLowerCase().startsWith(accent));
   const accentVoices = regional.length ? regional : english;
   const genderVoices = accentVoices.filter((voice) => voiceGender(voice) === gender);
-  return { voices: genderVoices.length ? genderVoices : accentVoices, english, hasGenderMatch: genderVoices.length > 0 };
+  return { voices: genderVoices, english, accentVoices };
 }
 
 function refreshVoiceOptions() {
   if (!voiceSelect) return;
-  const { voices, english, hasGenderMatch } = matchingSystemVoices();
+  const { voices, english, accentVoices } = matchingSystemVoices();
   const savedVoice = readJSON(VOICE_KEY, '');
   const selected = voices.some((voice) => voice.voiceURI === savedVoice)
     ? savedVoice
     : voices[0]?.voiceURI;
 
   voiceSelect.replaceChildren();
+  if (!voices.length) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = `Voz ${selectedGender() === 'female' ? 'feminina' : 'masculina'} local (automática)`;
+    voiceSelect.append(option);
+    writeJSON(VOICE_KEY, '');
+  }
   voices.forEach((voice) => {
     const option = document.createElement('option');
     option.value = voice.voiceURI;
     option.textContent = `${voice.name} (${voice.lang})`;
     voiceSelect.append(option);
   });
-  voiceSelect.disabled = voices.length === 0;
+  voiceSelect.disabled = voices.length <= 1;
   if (selected) {
     voiceSelect.value = selected;
     writeJSON(VOICE_KEY, selected);
   }
   if (voiceStatus) {
     voiceStatus.textContent = voices.length
-      ? `${voices.length} voz(es) disponíveis no aparelho. A fala usa essa voz para começar imediatamente.`
-      : 'Este aparelho ainda não disponibilizou vozes em inglês. Toque em um alto-falante para preparar a voz local.';
-    if (voices.length && !hasGenderMatch) {
-      voiceStatus.textContent += ' Não encontrei uma voz identificada como ' + (selectedGender() === 'female' ? 'feminina' : 'masculina') + '; mostrando as vozes disponíveis.';
+      ? `${voices.length} voz(es) ${selectedGender() === 'female' ? 'feminina(s)' : 'masculina(s)'} disponíveis no aparelho.`
+      : `O aparelho não identificou uma voz ${selectedGender() === 'female' ? 'feminina' : 'masculina'} em inglês. A fala usará a voz local correspondente.`;
+    if (!accentVoices.length && english.length) {
+      voiceStatus.textContent =
+        'Não há voz do aparelho para este sotaque. A fala usará a voz local selecionada.';
     }
-    if (!voices.length && english.length) voiceStatus.textContent = 'Nenhuma voz disponível para este sotaque.';
   }
 }
 
@@ -117,9 +136,13 @@ function loadModel() {
   if (loadingBanner) loadingBanner.hidden = false;
   setLoadingText('Preparando a voz local. Na primeira utilização, é necessário baixar o modelo.');
   modelPromise = import('kokoro-js')
-    .then(({ KokoroTTS }) => KokoroTTS.from_pretrained(MODEL_ID, {
-      dtype: 'q8', device: 'wasm', progress_callback: updateDownloadProgress,
-    }))
+    .then(({ KokoroTTS }) =>
+      KokoroTTS.from_pretrained(MODEL_ID, {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: updateDownloadProgress,
+      }),
+    )
     .then((loadedModel) => {
       model = loadedModel;
       if (downloadProgress) downloadProgress.hidden = true;
@@ -143,7 +166,11 @@ function loadModel() {
 function stopCurrentAudio() {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   if (activeSource) {
-    try { activeSource.stop(); } catch { /* já encerrado */ }
+    try {
+      activeSource.stop();
+    } catch {
+      /* já encerrado */
+    }
     activeSource.disconnect();
     activeSource = null;
   }
@@ -189,8 +216,11 @@ async function speakWithModel(text, button) {
   const accent = selectedAccent();
   const gender = selectedGender();
   const defaultVoice = VOICE_NAMES[accent === 'en-GB' ? 'enGB' : 'enUS'][gender];
-  const voices = Object.keys(readyModel.voices).filter((id) => id.startsWith(accent === 'en-GB' ? 'b' : 'a'));
-  const modelVoice = voices.find((id) => readyModel.voices[id].gender?.toLowerCase() === gender) || defaultVoice;
+  const voices = Object.keys(readyModel.voices).filter((id) =>
+    id.startsWith(accent === 'en-GB' ? 'b' : 'a'),
+  );
+  const modelVoice =
+    voices.find((id) => readyModel.voices[id].gender?.toLowerCase() === gender) || defaultVoice;
   const result = await readyModel.generate(text, { voice: modelVoice });
   const Context = window.AudioContext || window.webkitAudioContext;
   if (Context) {
@@ -202,14 +232,18 @@ async function speakWithModel(text, button) {
     activeSource = source;
     source.buffer = buffer;
     source.connect(audioContext.destination);
-    source.addEventListener('ended', () => {
-      if (activeSource === source) activeSource = null;
-      if (activeButton === button) {
-        button?.classList.remove('is-speaking');
-        button?.removeAttribute('aria-busy');
-        activeButton = null;
-      }
-    }, { once: true });
+    source.addEventListener(
+      'ended',
+      () => {
+        if (activeSource === source) activeSource = null;
+        if (activeButton === button) {
+          button?.classList.remove('is-speaking');
+          button?.removeAttribute('aria-busy');
+          activeButton = null;
+        }
+      },
+      { once: true },
+    );
     source.start();
   } else {
     const url = URL.createObjectURL(result.toBlob());
@@ -240,8 +274,13 @@ async function speak(text, button) {
     button?.classList.remove('is-speaking');
     button?.removeAttribute('aria-busy');
     if (activeButton === button) activeButton = null;
-    if (voiceStatus?.textContent !== 'Não foi possível preparar o áudio. Verifique a conexão e tente novamente.') {
-      setLoadingText('O áudio não iniciou. Tente novamente ou selecione outra voz nas configurações.');
+    if (
+      voiceStatus?.textContent !==
+      'Não foi possível preparar o áudio. Verifique a conexão e tente novamente.'
+    ) {
+      setLoadingText(
+        'O áudio não iniciou. Tente novamente ou selecione outra voz nas configurações.',
+      );
     }
     announce('O áudio não iniciou. Tente novamente ou selecione outra voz nas configurações.');
   }
